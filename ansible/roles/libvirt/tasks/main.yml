@@ -1,0 +1,36 @@
+- name: Packages
+  ansible.builtin.apt:
+    name:
+      - qemu-system-x86
+      - qemu-utils
+      - libvirt-daemon-system
+      - libvirt-clients
+      - virtinst
+      - cpu-checker
+      - python3-libvirt   # community.libvirt modules
+      - python3-lxml      # community.libvirt modules
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Admin user in libvirt and kvm
+  ansible.builtin.user:
+    name: "{{ lab_admin_user }}"
+    groups: [libvirt, kvm]
+    append: true
+
+- name: virsh defaults to the system daemon
+  ansible.builtin.lineinfile:
+    path: "/home/{{ lab_admin_user }}/.bashrc"
+    line: export LIBVIRT_DEFAULT_URI=qemu:///system
+
+- name: Default pool defined
+  community.libvirt.virt_pool:
+    name: default
+    command: define
+    xml: "{{ lookup('ansible.builtin.file', 'default-pool.xml') }}"
+
+- name: Default pool active, autostart
+  community.libvirt.virt_pool:
+    name: default
+    state: active
+    autostart: true
