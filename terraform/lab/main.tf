@@ -63,16 +63,22 @@ resource "libvirt_domain" "vm" {
     type_machine = "q35"
   }
 
+  # libvirt omits ACPI unless asked; without it q35 can't power on the PCIe (virtio) devices
+  features = {
+    acpi = true
+    apic = {}
+  }
+
   devices = {
     disks = [
       {
-        source = { volume = { pool = "default", volume = libvirt_volume.disk[each.key].name } }
+        source = { file = { file = libvirt_volume.disk[each.key].path } }
         target = { dev = "vda", bus = "virtio" }
         driver = { type = "qcow2" }
       },
       {
         device = "cdrom"
-        source = { volume = { pool = "default", volume = libvirt_volume.seed[each.key].name } }
+        source = { file = { file = libvirt_volume.seed[each.key].path } }
         target = { dev = "sda", bus = "sata" }
       }
     ]
